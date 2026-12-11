@@ -7,24 +7,45 @@ const Business = require('../models/Business');
 const oid = (id) => new mongoose.Types.ObjectId(id);
 const daysAgo = (n) => new Date(Date.now() - n * 24 * 60 * 60 * 1000);
 
-// 1) දවසින් දවස sales (line/bar chart)
-async function salesByDay(businessId, days = 14) {
-  const rows = await Transaction.aggregate([
-    { $match: { businessId: oid(businessId), type: 'earn', createdAt: { $gte: daysAgo(days) } } },
-    { $group: {
-        _id: { $dateToString: { format: '%Y-%m-%d', date: '$createdAt', timezone: 'Asia/Colombo' } },
-        revenueMinor: { $sum: '$amountMinor' },
-        purchases: { $sum: 1 },
-        pointsIssued: { $sum: '$points' },
-    } },
-    { $sort: { _id: 1 } },
-  ]);
-  return rows.map((r) => ({
-    date: r._id, revenue: r.revenueMinor / 100, purchases: r.purchases, pointsIssued: r.pointsIssued,
-  }));
+const DAY_MS = 24 * 60 * 60 * 1000;
+const colomboDate = new Intl.DateTimeFormat('en-CA', {
+  timeZone: 'Asia/Colombo', year: 'numeric', month: '2-digit', day: '2-digit',
+});
+
+// ['YYYY-MM-DD', ...] for the last n days in Colombo time, oldest first
+function lastDays(n, now = Date.now()) {
+  return Array.from({ length: n }, (_, i) => colomboDate.format(new Date(now - (n - 1 - i) * DAY_MS)));
 }
 
-// 2) වැඩිපුරම වියදම් කරපු customers 5දෙනා
+// 1) Sales and points per day, zero-filled (line/bar chart)
+async function salesByDay(businessId, days = 14) {
+  const labels = lastDays(days);
+  const from = new Date(`${labels[0]}T00:00:00+05:30`); // start of the first day, Colombo time
+  const isType = (t) => ({ $eq: ['$type', t] });
+  const rows = await Transaction.aggregate([
+    { $match: { businessId: oid(businessId), createdAt: { $gte: from } } },
+    { $group: {
+        _id: { $dateToString: { format: '%Y-%m-%d', date: '$createdAt', timezone: 'Asia/Colombo' } },
+        revenueMinor: { $sum: { $cond: [isType('earn'), '$amountMinor', 0] } },
+        purchases: { $sum: { $cond: [isType('earn'), 1, 0] } },
+        pointsIssued: { $sum: { $cond: [isType('earn'), '$points', 0] } },
+        pointsRedeemed: { $sum: { $cond: [isType('redeem'), { $abs: '$points' }, 0] } },
+    } },
+  ]);
+  const byDate = new Map(rows.map((r) => [r._id, r]));
+  return labels.map((date) => {
+    const r = byDate.get(date);
+    return {
+      date,
+      revenue: r ? r.revenueMinor / 100 : 0,
+      purchases: r ? r.purchases : 0,
+      pointsIssued: r ? r.pointsIssued : 0,
+      pointsRedeemed: r ? r.pointsRedeemed : 0,
+    };
+  });
+}
+
+// 2) Top 5 customers by spend
 async function topCustomers(businessId, limit = 5) {
   return Transaction.aggregate([
     { $match: { businessId: oid(businessId), type: 'earn' } },
@@ -37,7 +58,7 @@ async function topCustomers(businessId, limit = 5) {
   ]);
 }
 
-// 3) ජනප්‍රිය rewards
+// 3) Most popular rewards
 async function rewardPopularity(businessId) {
   return Transaction.aggregate([
     { $match: { businessId: oid(businessId), type: 'redeem' } },
@@ -49,7 +70,7 @@ async function rewardPopularity(businessId) {
   ]);
 }
 
-// 4) KPI කාඩ්
+// 4) KPI cards
 async function kpis(businessId) {
   const id = oid(businessId);
   const [customers, active, money, liability] = await Promise.all([
@@ -86,7 +107,7 @@ async function kpis(businessId) {
   };
 }
 
-// D ට එකම call එකකින්
+// everything the dashboard needs in one call
 async function getDashboard(businessId) {
   const [summary, sales, top, rewards] = await Promise.all([
     kpis(businessId), salesByDay(businessId, 14), topCustomers(businessId), rewardPopularity(businessId),
@@ -94,7 +115,7 @@ async function getDashboard(businessId) {
   return { summary, sales, topCustomers: top, rewards };
 }
 
-// 5) Platform admin ට (businessId filter එක නෑ, ඒ නිසා route එක admin role එකට විතරක්!)
+// 5) Platform admin overview (no businessId filter, so the route must be admin-only!)
 async function adminOverview() {
   const [tenants, perBusiness] = await Promise.all([
     Business.aggregate([{ $group: { _id: { status: '$status', plan: '$plan' }, count: { $sum: 1 } } }]),
@@ -108,4 +129,4 @@ async function adminOverview() {
   return { tenants, perBusiness };
 }
 
-module.exports = { salesByDay, topCustomers, rewardPopularity, kpis, getDashboard, adminOverview };
+module.exports = { lastDays, salesByDay, topCustomers, rewardPopularity, kpis, getDashboard, adminOverview };

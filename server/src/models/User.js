@@ -1,7 +1,7 @@
 const { Schema, model } = require('mongoose');
 
 const userSchema = new Schema({
-  businessId: { type: Schema.Types.ObjectId, ref: 'Business', default: null }, // platform admin ට null
+  businessId: { type: Schema.Types.ObjectId, ref: 'Business', default: null }, // null for the platform admin
   name: { type: String, required: true },
   email: { type: String, required: true, unique: true, lowercase: true, trim: true },
   passwordHash: { type: String, required: true },

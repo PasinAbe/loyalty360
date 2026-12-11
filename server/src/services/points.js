@@ -16,7 +16,7 @@ function calcPoints(amountMinor, spendPerPoint) {
   return Math.floor(amountMinor / spendPerPoint);
 }
 
-// Customer හදද්දී (A ගේ CRUD එකේ) මේක call කරන්න
+// Call this whenever a customer is created (in the customer CRUD)
 async function ensureAccount(businessId, customerId, session) {
   await LoyaltyAccount.updateOne(
     { businessId, customerId },
@@ -35,7 +35,7 @@ async function earnPoints({ businessId, customerId, cashierId, amountMinor, idem
   try {
     let result;
     await session.withTransaction(async () => {
-      // businessId එකත් එක්කම හොයන නිසා වෙනත් business එකක customer කෙනෙක් හම්බවෙන්නේ නැහැ
+      // searching with businessId means a customer of another business is never found
       const customer = await Customer.findOne({ _id: customerId, businessId }).session(session);
       if (!customer) throw new AppError(404, 'Customer not found');
 
@@ -61,7 +61,7 @@ async function earnPoints({ businessId, customerId, cashierId, amountMinor, idem
     });
     return result;
   } catch (err) {
-    // duplicate idempotencyKey: transaction එක abort වෙලා account update එකත් rollback වෙනවා
+    // duplicate idempotencyKey: the transaction aborted, so the account update was rolled back too
     if (err.code === 11000) {
       const existing = await Transaction.findOne({ businessId, idempotencyKey });
       if (existing) {
@@ -87,7 +87,7 @@ async function redeemReward({ businessId, customerId, cashierId, rewardId, idemp
       const reward = await Reward.findOne({ _id: rewardId, businessId, active: true }).session(session);
       if (!reward) throw new AppError(404, 'Reward not found');
 
-      // check + subtract එකම update එකේ
+      // check and subtract in the same update
       const account = await LoyaltyAccount.findOneAndUpdate(
         { businessId, customerId, points: { $gte: reward.pointsCost } },
         { $inc: { points: -reward.pointsCost } },

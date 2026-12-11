@@ -3,7 +3,7 @@ const Customer = require('../models/Customer');
 const LoyaltyAccount = require('../models/LoyaltyAccount');
 const Transaction = require('../models/Transaction');
 
-// body එකෙන් පිළිගන්නේ අවසර දීපු fields විතරයි (businessId කවදාවත් body එකෙන් නෙවෙයි)
+// accept only whitelisted fields from the body (businessId never comes from the body)
 function pick(obj, keys) {
   return keys.reduce((o, k) => (obj[k] !== undefined ? { ...o, [k]: obj[k] } : o), {});
 }
@@ -20,6 +20,21 @@ const updateReward = (businessId, id, body) =>
     { $set: pick(body, ['name', 'pointsCost', 'active']) },
     { returnDocument: 'after', runValidators: true }
   );
+
+// Delete a reward. If it has already been redeemed it is only deactivated, so the ledger
+// and the reward-popularity chart keep their history; otherwise it is removed completely.
+async function deleteReward(businessId, id) {
+  const reward = await Reward.findOne({ _id: id, businessId });
+  if (!reward) return null;
+  const used = await Transaction.exists({ businessId, rewardId: reward._id });
+  if (used) {
+    reward.active = false;
+    await reward.save();
+    return { id: reward._id, removed: false, deactivated: true };
+  }
+  await reward.deleteOne();
+  return { id: reward._id, removed: true, deactivated: false };
+}
 
 // Customer portal: balance + history + rewards
 async function getCustomerSummary(businessId, customerId) {
@@ -38,4 +53,4 @@ async function getCustomerSummary(businessId, customerId) {
   };
 }
 
-module.exports = { listRewards, createReward, updateReward, getCustomerSummary };
+module.exports = { listRewards, createReward, updateReward, deleteReward, getCustomerSummary };

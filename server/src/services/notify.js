@@ -1,10 +1,10 @@
 const Customer = require('../models/Customer');
 const Business = require('../models/Business');
 
-// E ගේ messaging service එකට ඕන සියල්ල එකම call එකකින්
+// everything the messaging service needs, in one call
 async function getMessageContext(businessId, customerId) {
   const [customer, business] = await Promise.all([
-    Customer.findOne({ _id: customerId, businessId }), // businessId එකත් එක්ක
+    Customer.findOne({ _id: customerId, businessId }), // scoped by businessId
     Business.findById(businessId),
   ]);
   if (!customer || !business) return null;
