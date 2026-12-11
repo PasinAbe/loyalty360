@@ -3,30 +3,26 @@ import { api } from '../api.js'
 import { useData, Status } from '../useData.jsx'
 import { PageHeader } from '../ui.jsx'
 
+// Backend eke cents, screen eke rupees
+const load = () => api.getRules().then((r) => ({ rupees: r ? r.spendPerPoint / 100 : 100, active: r ? r.active : true }))
+
 export default function Rules() {
-  const [rules, setRules, error] = useData(api.getRules)
+  const [rule, setRule, error] = useData(load)
   const [message, setMessage] = useState('')
   const [bill, setBill] = useState(2500)
-  if (!rules) return <Status error={error} />
+  if (!rule) return <Status error={error} />
 
-  const field = (key, label, min) => (
-    <label>{label}
-      <input type="number" min={min} step="1" required value={rules[key]}
-        onChange={(e) => { setMessage(''); setRules({ ...rules, [key]: e.target.value }) }} />
-    </label>
-  )
+  const change = (patch) => { setMessage(''); setRule({ ...rule, ...patch }) }
+  const spendPerPoint = Math.round(Number(rule.rupees) * 100)
   const submit = async (e) => {
     e.preventDefault()
     try {
-      await api.saveRules({
-        spendAmount: Number(rules.spendAmount), points: Number(rules.points), minPurchase: Number(rules.minPurchase),
-      })
+      await api.saveRules({ spendPerPoint, active: rule.active })
       setMessage('Saved successfully')
     } catch (err) { setMessage(err.message) }
   }
   // Preview witharai. Aththa points ganana backend eken.
-  const preview = Number(bill) >= Number(rules.minPurchase) && Number(rules.spendAmount) > 0
-    ? Math.floor(Number(bill) / Number(rules.spendAmount)) * Number(rules.points) : 0
+  const preview = rule.active && spendPerPoint > 0 ? Math.floor((Number(bill) * 100) / spendPerPoint) : 0
 
   return (
     <>
@@ -34,16 +30,20 @@ export default function Rules() {
       <div className="grid-2">
         <form className="card" onSubmit={submit}>
           <h2>Earning rule</h2>
-          {field('spendAmount', 'Spend amount (Rs.)', 1)}
-          {field('points', 'Points given', 1)}
-          {field('minPurchase', 'Minimum purchase (Rs.)', 0)}
+          <label>Spend for 1 point (Rs.)
+            <input type="number" min="1" step="1" required value={rule.rupees} onChange={(e) => change({ rupees: e.target.value })} />
+          </label>
+          <label className="check">
+            <input type="checkbox" checked={rule.active} onChange={(e) => change({ active: e.target.checked })} />
+            Rule is active
+          </label>
           <button className="btn">Save rule</button> <span className="note" role="status">{message}</span>
         </form>
         <section className="card highlight">
           <h2>Live preview</h2>
           <label>Sample bill (Rs.)<input type="number" min="0" value={bill} onChange={(e) => setBill(e.target.value)} /></label>
           <div className="big">{preview}<span> points</span></div>
-          <p>Every Rs. {rules.spendAmount} earns {rules.points} point(s).</p>
+          <p>{rule.active ? `Every Rs. ${rule.rupees} earns 1 point.` : 'The rule is switched off.'}</p>
         </section>
       </div>
     </>

@@ -1,16 +1,17 @@
 import { useState } from 'react'
-import { api } from '../api.js'
+import { api, toSeries } from '../api.js'
 import { useData, Status } from '../useData.jsx'
 import { PageHeader, Stat, WeekChart } from '../ui.jsx'
 
-const load = () => Promise.all([api.getAnalytics(), api.getSubscription()])
+const load = () => Promise.all([api.getDashboard(), api.getSubscription()])
 const sum = (rows) => rows.reduce((total, [, v]) => total + v, 0)
 
 export default function Analytics() {
   const [data, , error] = useData(load)
   const [message, setMessage] = useState('')
   if (!data) return <Status error={error} />
-  const [analytics, subscription] = data
+  const [dashboard, subscription] = data
+  const analytics = toSeries(dashboard.sales, { day: 'numeric' })
   const earned = sum(analytics.earned)
   const redeemed = sum(analytics.redeemed)
 
@@ -24,7 +25,7 @@ export default function Analytics() {
   }
   return (
     <>
-      <PageHeader title="Analytics" subtitle="Points activity for this week." />
+      <PageHeader title="Analytics" subtitle="Points activity for the last 14 days." />
       <section className="plan">
         <div><h2>{subscription.active ? 'You are subscribed' : 'You are on the Free plan'}</h2>
           <p role="status">{message || 'Manage your Loyalty360 subscription here.'}</p></div>

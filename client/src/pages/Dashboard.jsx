@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { api } from '../api.js'
+import { api, toSeries } from '../api.js'
 import { useData, Status } from '../useData.jsx'
 import { Icon, Avatar } from '../ui.jsx'
 
-const load = () => Promise.all([api.getCustomers(), api.getRewards(), api.getAnalytics()])
+const load = () => Promise.all([api.getCustomers(), api.getRewards(), api.getDashboard()])
 const sum = (rows) => rows.reduce((total, [, v]) => total + v, 0)
 
 // Number eka 0 idan udata yana animation eka
@@ -58,7 +58,7 @@ function Orbit({ earned, redeemed }) {
         )
       })}
       <text className="center-big" y="-6">{active === null ? `${rate}%` : earned[active][1]}</text>
-      <text className="center-small" y="22">{active === null ? 'redeemed' : 'earned'}</text>
+      <text className="center-small" y="22">{active === null ? 'redeemed this week' : 'earned'}</text>
       {active !== null && <text className="center-small" y="40">{redeemed[active][1]} redeemed</text>}
     </svg>
   )
@@ -67,18 +67,20 @@ function Orbit({ earned, redeemed }) {
 export default function Dashboard() {
   const [data, , error] = useData(load)
   if (!data) return <Status error={error} />
-  const [customers, rewards, analytics] = data
+  const [customers, rewards, dashboard] = data
+  const { summary, topCustomers } = dashboard
+  const week = toSeries(dashboard.sales.slice(-7), { weekday: 'short' })
 
   const ranked = [...customers].sort((a, b) => b.points - a.points)
-  const byCost = [...rewards].sort((a, b) => a.cost - b.cost)
+  const byCost = [...rewards].sort((a, b) => a.pointsCost - b.pointsCost)
   // Hama customer kenekma illaga reward ekata kochchara langada
   const progress = ranked.slice(0, 4).map((c) => {
-    const next = byCost.find((r) => r.cost > c.points)
-    return { ...c, next, percent: next ? Math.round((c.points / next.cost) * 100) : 100 }
+    const next = byCost.find((r) => r.pointsCost > c.points)
+    return { ...c, next, percent: next ? Math.round((c.points / next.pointsCost) * 100) : 100 }
   })
   const stats = [
-    ['users', 'Customers', customers.length], ['gift', 'Rewards', rewards.length],
-    ['star', 'Points earned', sum(analytics.earned)], ['check', 'Points redeemed', sum(analytics.redeemed)],
+    ['users', 'Customers', summary.totalCustomers], ['gift', 'Rewards', rewards.length],
+    ['star', 'Total points earned', summary.pointsIssued], ['check', 'Total points redeemed', summary.pointsRedeemed],
   ]
 
   return (
@@ -102,20 +104,20 @@ export default function Dashboard() {
           </div>
         </div>
         <div className="hero-orbit">
-          <Orbit {...analytics} />
+          <Orbit {...week} />
           <div className="legend"><span><i className="dot earned" />Earned</span><span><i className="dot redeemed" />Redeemed</span></div>
         </div>
       </section>
 
       <div className="dash-grid">
         <section className="card">
-          <h2>Top customers</h2>
+          <h2>Top customers by spend</h2>
           <div className="podium">
-            {ranked.slice(0, 3).map((c, i) => (
-              <div className={`place p${i + 1}`} key={c.id}>
+            {topCustomers.slice(0, 3).map((c, i) => (
+              <div className={`place p${i + 1}`} key={c.customerId}>
                 <Avatar name={c.name} />
                 <span>{c.name}</span>
-                <b>{c.points} pts</b>
+                <b>Rs. {c.spent.toLocaleString()}</b>
                 <div className="step">{i + 1}</div>
               </div>
             ))}
@@ -128,7 +130,7 @@ export default function Dashboard() {
           {progress.map((c) => (
             <div className="goal" key={c.id}>
               <div><span>{c.name}</span>
-                <small>{c.next ? `${c.next.cost - c.points} pts to ${c.next.name}` : rewards.length ? 'Can redeem any reward' : 'No rewards yet'}</small></div>
+                <small>{c.next ? `${c.next.pointsCost - c.points} pts to ${c.next.name}` : rewards.length ? 'Can redeem any reward' : 'No rewards yet'}</small></div>
               <div className="track" role="progressbar" aria-label={`${c.name} progress`} aria-valuenow={c.percent} aria-valuemin="0" aria-valuemax="100">
                 <i style={{ width: `${rewards.length ? c.percent : 0}%` }} />
               </div>

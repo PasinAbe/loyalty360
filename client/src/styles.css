@@ -181,3 +181,6 @@ aside { background: #0b0912cc; backdrop-filter: blur(14px); }
 @keyframes fill { from { width: 0; } }
 
 @media (max-width: 1050px) { .hero, .dash-grid { grid-template-columns: minmax(0, 1fr); } .hero { padding: 20px; } }
+
+.check { display: flex; align-items: center; gap: 10px; }
+.check input { width: 18px; height: 18px; margin: 0; accent-color: #8b6cf0; }
