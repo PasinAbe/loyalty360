@@ -1,4 +1,5 @@
-
+const Customer = require("../../models/Customer");
+const MessageLog = require("../../models/MessageLog");
 async function sendOrderConfirmation(to, customerName, orderNumber, deliveryDate) {
   const token = process.env.WHATSAPP_ACCESS_TOKEN;
   const phoneNumberId = process.env.WHATSAPP_PHONE_NUMBER_ID;
@@ -47,4 +48,61 @@ async function sendOrderConfirmation(to, customerName, orderNumber, deliveryDate
   return result;
 }
 
-module.exports = { sendOrderConfirmation };
+async function sendCustomerOrderConfirmation({
+  businessId,
+  customerId,
+  orderNumber,
+  deliveryDate
+}) {
+  // Find the customer within the authenticated business.
+  const customer = await Customer.findOne({
+    _id: customerId,
+    businessId
+  });
+
+  if (!customer) {
+    throw new Error("Customer not found for this business");
+  }
+
+  // Never send WhatsApp messages without consent.
+  if (customer.consentWhatsApp !== true) {
+    throw new Error("Customer has not given WhatsApp consent");
+  }
+
+  // Create a message log.
+  const messageLog = await MessageLog.create({
+    businessId,
+    customerId: customer._id,
+    channel: "whatsapp",
+    template: "jaspers_market_order_confirmation_v1",
+    status: "queued"
+  });
+
+  try {
+    const result = await sendOrderConfirmation(
+      customer.phone,
+      customer.name,
+      orderNumber,
+      deliveryDate
+    );
+
+    await MessageLog.findByIdAndUpdate(messageLog._id, {
+      status: "sent",
+      providerMessageId: result.messages?.[0]?.id
+    });
+
+    return result;
+  } catch (error) {
+    await MessageLog.findByIdAndUpdate(messageLog._id, {
+      status: "failed"
+    });
+
+    throw error;
+  }
+}
+
+
+module.exports = {
+  sendOrderConfirmation,
+  sendCustomerOrderConfirmation
+};

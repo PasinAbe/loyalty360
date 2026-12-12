@@ -1,27 +1,24 @@
 
 const { webhooks } = require("@polar-sh/sdk/2026-10");
-const { getDB } = require("../../config/database");
+const WebhookEvent = require("../../models/WebhookEvent");
 
 async function handlePolarWebhook(req, res) {
   const webhookSecret = process.env.POLAR_WEBHOOK_SECRET;
 
   if (!webhookSecret) {
     console.error("POLAR_WEBHOOK_SECRET is missing");
-
     return res.status(500).json({
       error: "Webhook configuration missing"
     });
   }
 
   try {
-    // Read Polar webhook headers.
     const headers = {
       "webhook-id": req.header("webhook-id") || "",
       "webhook-timestamp": req.header("webhook-timestamp") || "",
       "webhook-signature": req.header("webhook-signature") || ""
     };
 
-    // Verify the original raw request body.
     const event = await webhooks.validateEvent(
       req.body,
       headers,
@@ -30,20 +27,14 @@ async function handlePolarWebhook(req, res) {
 
     console.log("Verified Polar event:", event.type);
 
-    // Store the verified event in MongoDB.
-    const db = getDB();
-    const webhookEvents = db.collection("webhook_events");
-
     try {
-      await webhookEvents.insertOne({
+      await WebhookEvent.create({
+        provider: "polar",
         eventId: headers["webhook-id"],
-        eventType: event.type,
-        payload: event,
-        receivedAt: new Date(),
-        processed: false
+        type: event.type,
+        payload: event
       });
     } catch (dbError) {
-      // A duplicate event has already been stored.
       if (dbError.code === 11000) {
         console.log("Duplicate Polar event:", headers["webhook-id"]);
 

@@ -1,8 +1,4 @@
-
-const { MongoClient } = require("mongodb");
-
-let client;
-let database;
+const mongoose = require("mongoose");
 
 async function connectDB() {
   const uri = process.env.MONGODB_URI;
@@ -12,35 +8,17 @@ async function connectDB() {
     throw new Error("MongoDB environment variables are missing");
   }
 
-  client = new MongoClient(uri);
-  await client.connect();
-
-  database = client.db(dbName);
-
-  await database.collection("webhook_events").createIndex(
-    { eventId: 1 },
-    { unique: true }
-  );
+  await mongoose.connect(uri, {
+    dbName
+  });
 
   console.log("MongoDB connected successfully");
-
-  return database;
-}
-
-function getDB() {
-  if (!database) {
-    throw new Error("MongoDB is not connected");
-  }
-
-  return database;
 }
 
 async function closeDB() {
-  if (client) {
-    await client.close();
-    client = null;
-    database = null;
+  if (mongoose.connection.readyState !== 0) {
+    await mongoose.disconnect();
   }
 }
 
-module.exports = { connectDB, getDB, closeDB };
+module.exports = { connectDB, closeDB };
