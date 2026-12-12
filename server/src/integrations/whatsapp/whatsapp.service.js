@@ -1,6 +1,8 @@
+
 const Customer = require("../../models/Customer");
 const MessageLog = require("../../models/MessageLog");
-async function sendOrderConfirmation(to, customerName, orderNumber, deliveryDate) {
+
+async function sendTemplate(to, templateName, parameters, language = "en_US") {
   const token = process.env.WHATSAPP_ACCESS_TOKEN;
   const phoneNumberId = process.env.WHATSAPP_PHONE_NUMBER_ID;
   const apiVersion = process.env.WHATSAPP_API_VERSION || "v25.0";
@@ -22,16 +24,15 @@ async function sendOrderConfirmation(to, customerName, orderNumber, deliveryDate
         to,
         type: "template",
         template: {
-          name: "jaspers_market_order_confirmation_v1",
-          language: { code: "en_US" },
+          name: templateName,
+          language: { code: language },
           components: [
             {
               type: "body",
-              parameters: [
-                { type: "text", text: customerName },
-                { type: "text", text: orderNumber },
-                { type: "text", text: deliveryDate }
-              ]
+              parameters: parameters.map(value => ({
+                type: "text",
+                text: String(value)
+              }))
             }
           ]
         }
@@ -48,13 +49,12 @@ async function sendOrderConfirmation(to, customerName, orderNumber, deliveryDate
   return result;
 }
 
-async function sendCustomerOrderConfirmation({
+async function sendCustomerTemplate({
   businessId,
   customerId,
-  orderNumber,
-  deliveryDate
+  templateName,
+  parameters
 }) {
-  // Find the customer within the authenticated business.
   const customer = await Customer.findOne({
     _id: customerId,
     businessId
@@ -64,26 +64,23 @@ async function sendCustomerOrderConfirmation({
     throw new Error("Customer not found for this business");
   }
 
-  // Never send WhatsApp messages without consent.
   if (customer.consentWhatsApp !== true) {
     throw new Error("Customer has not given WhatsApp consent");
   }
 
-  // Create a message log.
   const messageLog = await MessageLog.create({
     businessId,
     customerId: customer._id,
     channel: "whatsapp",
-    template: "jaspers_market_order_confirmation_v1",
+    template: templateName,
     status: "queued"
   });
 
   try {
-    const result = await sendOrderConfirmation(
+    const result = await sendTemplate(
       customer.phone,
-      customer.name,
-      orderNumber,
-      deliveryDate
+      templateName,
+      parameters
     );
 
     await MessageLog.findByIdAndUpdate(messageLog._id, {
@@ -101,8 +98,86 @@ async function sendCustomerOrderConfirmation({
   }
 }
 
+async function sendCustomerOrderConfirmation({
+  businessId,
+  customerId,
+  orderNumber,
+  deliveryDate
+}) {
+  const customer = await Customer.findOne({
+    _id: customerId,
+    businessId
+  });
+
+  if (!customer) {
+    throw new Error("Customer not found for this business");
+  }
+
+  return sendCustomerTemplate({
+    businessId,
+    customerId,
+    templateName: "jaspers_market_order_confirmation_v1",
+    parameters: [customer.name, orderNumber, deliveryDate]
+  });
+}
+
+async function sendCustomerWelcome({
+  businessId,
+  customerId,
+  businessName
+}) {
+  const customer = await Customer.findOne({
+    _id: customerId,
+    businessId
+  });
+
+  if (!customer) {
+    throw new Error("Customer not found for this business");
+  }
+
+  return sendCustomerTemplate({
+    businessId,
+    customerId,
+    templateName: "loyalty360_customer_welcome",
+    parameters: [businessName, customer.name]
+  });
+}
+
+async function sendCustomerRewardRedemption({
+  businessId,
+  customerId,
+  rewardName,
+  pointsRedeemed,
+  remainingBalance,
+  businessName
+}) {
+  const customer = await Customer.findOne({
+    _id: customerId,
+    businessId
+  });
+
+  if (!customer) {
+    throw new Error("Customer not found for this business");
+  }
+
+  return sendCustomerTemplate({
+    businessId,
+    customerId,
+    templateName: "loyalty360_reward_redemption",
+    parameters: [
+      customer.name,
+      rewardName,
+      pointsRedeemed,
+      remainingBalance,
+      businessName
+    ]
+  });
+}
 
 module.exports = {
-  sendOrderConfirmation,
-  sendCustomerOrderConfirmation
+  sendTemplate,
+  sendCustomerTemplate,
+  sendCustomerOrderConfirmation,
+  sendCustomerWelcome,
+  sendCustomerRewardRedemption
 };
