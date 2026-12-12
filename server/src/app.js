@@ -1,19 +1,23 @@
 
 const express = require("express");
 const cors = require("cors");
-const { handlePolarWebhook } = require("./integrations/polar/polar.webhook");
+
+const {
+  handlePolarWebhook
+} = require("./integrations/polar/polar.webhook");
+
+const {
+  verifyWebhook,
+  updateWhatsAppStatuses
+} = require("./integrations/whatsapp/whatsapp.webhook");
 
 const app = express();
 
-// CORS configuration for the React frontend.
-app.use(
-  cors({
-    origin: process.env.CLIENT_URL || "http://localhost:5173",
-    credentials: true
-  })
-);
+app.use(cors({
+  origin: process.env.CLIENT_URL || "http://localhost:5173",
+  credentials: true
+}));
 
-// Health check endpoint.
 app.get("/api/health", (_req, res) => {
   res.status(200).json({
     success: true,
@@ -21,19 +25,25 @@ app.get("/api/health", (_req, res) => {
   });
 });
 
-// Polar webhook route.
-// IMPORTANT: Register this before express.json()
-// so the original request body is preserved for signature verification.
+// Polar webhook
 app.post(
   "/api/webhooks/polar",
   express.raw({ type: "application/json" }),
   handlePolarWebhook
 );
 
-// Parse JSON for normal API requests.
+// WhatsApp webhook verification
+app.get("/api/webhooks/whatsapp", verifyWebhook);
+
+// WhatsApp delivery status webhook
+app.post(
+  "/api/webhooks/whatsapp",
+  express.raw({ type: "application/json" }),
+  updateWhatsAppStatuses
+);
+
 app.use(express.json());
 
-// Basic 404 handler.
 app.use((_req, res) => {
   res.status(404).json({
     success: false,

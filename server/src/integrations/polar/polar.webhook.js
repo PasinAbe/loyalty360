@@ -1,16 +1,85 @@
 
 const { webhooks } = require("@polar-sh/sdk/2026-10");
 const WebhookEvent = require("../../models/WebhookEvent");
+const Business = require("../../models/Business");
+
+const SUBSCRIPTION_EVENTS = [
+  "subscription.created",
+  "subscription.updated",
+  "subscription.active",
+  "subscription.canceled",
+  "subscription.revoked"
+];
+
+async function processSubscriptionEvent(event) {
+  const data = event.data || {};
+  const businessId = data.metadata?.businessId;
+  const subscriptionId = data.id;
+
+  if (!businessId || !subscriptionId) {
+    console.warn(
+      "Polar subscription not linked: businessId metadata missing."
+    );
+    return;
+  }
+
+  if (
+    event.type === "subscription.canceled" ||
+    event.type === "subscription.revoked"
+  ) {
+    const result = await Business.findOneAndUpdate(
+      {
+        _id: businessId,
+        polarSubscriptionId: subscriptionId
+      },
+      {
+        $set: { plan: "free" }
+      },
+      { new: true }
+    );
+
+    if (!result) {
+      console.warn("Cancellation ignored: subscription does not match business.");
+    }
+
+    return;
+  }
+
+  const isActive = data.status === "active";
+
+  const result = await Business.findOneAndUpdate(
+    {
+      _id: businessId,
+      $or: [
+        { polarSubscriptionId: subscriptionId },
+        { polarSubscriptionId: null },
+        { polarSubscriptionId: { $exists: false } }
+      ]
+    },
+    {
+      $set: {
+        polarSubscriptionId: subscriptionId,
+        plan: isActive ? "paid" : "free"
+      }
+    },
+    { new: true }
+  );
+
+  if (!result) {
+    console.warn("Polar subscription could not be linked to business.");
+  }
+}
 
 async function handlePolarWebhook(req, res) {
   const webhookSecret = process.env.POLAR_WEBHOOK_SECRET;
 
   if (!webhookSecret) {
-    console.error("POLAR_WEBHOOK_SECRET is missing");
     return res.status(500).json({
       error: "Webhook configuration missing"
     });
   }
+
+  let eventId;
 
   try {
     const headers = {
@@ -19,32 +88,68 @@ async function handlePolarWebhook(req, res) {
       "webhook-signature": req.header("webhook-signature") || ""
     };
 
+    eventId = headers["webhook-id"];
+
     const event = await webhooks.validateEvent(
       req.body,
       headers,
       webhookSecret
     );
 
-    console.log("Verified Polar event:", event.type);
+    let savedEvent;
 
     try {
-      await WebhookEvent.create({
+      savedEvent = await WebhookEvent.create({
         provider: "polar",
-        eventId: headers["webhook-id"],
+        eventId,
         type: event.type,
-        payload: event
+        payload: event,
+        status: "received"
       });
     } catch (dbError) {
-      if (dbError.code === 11000) {
-        console.log("Duplicate Polar event:", headers["webhook-id"]);
+      if (dbError.code !== 11000) {
+        throw dbError;
+      }
 
+      savedEvent = await WebhookEvent.findOne({
+        provider: "polar",
+        eventId
+      });
+
+      if (savedEvent?.status === "processed") {
         return res.status(200).json({
           received: true,
           duplicate: true
         });
       }
 
-      throw dbError;
+      if (!savedEvent) {
+        throw dbError;
+      }
+    }
+
+    try {
+      if (SUBSCRIPTION_EVENTS.includes(event.type)) {
+        await processSubscriptionEvent(event);
+      }
+
+      await WebhookEvent.findByIdAndUpdate(savedEvent._id, {
+        $set: {
+          status: "processed",
+          processedAt: new Date(),
+          error: null
+        }
+      });
+
+    } catch (processingError) {
+      await WebhookEvent.findByIdAndUpdate(savedEvent._id, {
+        $set: {
+          status: "failed",
+          error: processingError.message
+        }
+      });
+
+      throw processingError;
     }
 
     return res.status(200).json({
@@ -73,4 +178,7 @@ async function handlePolarWebhook(req, res) {
   }
 }
 
-module.exports = { handlePolarWebhook };
+module.exports = {
+  handlePolarWebhook,
+  processSubscriptionEvent
+};
