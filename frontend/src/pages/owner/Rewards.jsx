@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Card, Field, Button, Banner, Table, Loading, useAsync } from "../../components/ui.jsx";
+import { Card, Field, Button, Banner, Badge, Table, Loading, useAsync } from "../../components/ui.jsx";
 import { useApi } from "../../auth/AuthContext.jsx";
 import "./owner.css";
 
@@ -25,7 +25,13 @@ export default function Rewards() {
   }
   async function remove(r) {
     if (!window.confirm(`Delete "${r.name}"?`)) return;
-    try { await api.deleteReward(r.id); if (form.id === r.id) setForm(empty); setMsg(null); reload(); }
+    try {
+      const res = await api.deleteReward(r.id);
+      if (form.id === r.id) setForm(empty);
+      // The server only deactivates a reward that was already redeemed (keeps the history).
+      setMsg(res?.deactivated ? { kind: "ok", text: `"${r.name}" was already redeemed, so it was deactivated instead of deleted.` } : null);
+      reload();
+    }
     catch (ex) { setMsg({ kind: "error", text: ex.message }); }
   }
 
@@ -49,7 +55,7 @@ export default function Rewards() {
         {loading ? <Loading /> : error ? <Banner kind="error">{error}</Banner> : (
           <div style={{ overflowX: "auto" }}><Table rows={data} empty="No rewards yet. Add your first one above."
             columns={[
-              { key: "name", label: "Reward" }, { key: "requiredPoints", label: "Points" },
+              { key: "name", label: "Reward", render: (r) => <>{r.name} {r.active === false && <Badge kind="off">Inactive</Badge>}</> }, { key: "requiredPoints", label: "Points" },
               { key: "act", label: "", render: (r) => (
                 <div className="row">
                   <Button variant="ghost" onClick={() => setForm({ id: r.id, name: r.name, requiredPoints: r.requiredPoints })}>Edit</Button>

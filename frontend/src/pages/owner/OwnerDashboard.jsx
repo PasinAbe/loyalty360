@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { Card, Loading, Banner, EmptyState, rs, useAsync } from "../../components/ui.jsx";
 import { useApi } from "../../auth/AuthContext.jsx";
 import { toSeries, sum } from "./series.js";
@@ -57,6 +57,36 @@ function Orbit({ earned, redeemed }) {
 
 const initials = (n) => n.split(" ").map((w) => w[0]).slice(0, 2).join("").toUpperCase();
 
+// Polar sends the owner back here with ?subscribed=1. That is NOT proof of payment:
+// the plan only turns paid when E's webhook runs, so ask the backend a few times.
+function SubscribedNotice() {
+  const api = useApi();
+  const [params] = useSearchParams();
+  const [state, setState] = useState("idle"); // idle | waiting | paid | late
+  const returned = params.get("subscribed") === "1";
+  useEffect(() => {
+    if (!returned) return;
+    let live = true, tries = 0;
+    setState("waiting");
+    const check = async () => {
+      tries += 1;
+      try {
+        const sub = await api.getSubscription();
+        if (!live) return;
+        if (sub.active) return setState("paid");
+      } catch { /* keep waiting */ }
+      if (tries >= 8) return live && setState("late");
+      setTimeout(check, 3000);
+    };
+    check();
+    return () => { live = false; };
+  }, [returned, api]);
+  if (state === "paid") return <Banner kind="ok">Thank you! Your subscription is active.</Banner>;
+  if (state === "waiting") return <Banner kind="info">Thanks! Confirming your payment...</Banner>;
+  if (state === "late") return <Banner kind="info">Payment not confirmed yet. Open Analytics in a minute to check your plan.</Banner>;
+  return null;
+}
+
 export default function OwnerDashboard() {
   const api = useApi();
   const { data, loading, error } = useAsync(
@@ -78,6 +108,7 @@ export default function OwnerDashboard() {
 
   return (
     <>
+      <SubscribedNotice />
       <section className="o-hero">
         <div>
           <h2>Owner dashboard</h2>
