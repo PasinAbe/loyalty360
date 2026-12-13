@@ -53,7 +53,8 @@ async function sendCustomerTemplate({
   businessId,
   customerId,
   templateName,
-  parameters
+  parameters,
+  language = "en_US"
 }) {
   const customer = await Customer.findOne({
     _id: customerId,
@@ -80,7 +81,8 @@ async function sendCustomerTemplate({
     const result = await sendTemplate(
       customer.phone,
       templateName,
-      parameters
+      parameters,
+      language
     );
 
     await MessageLog.findByIdAndUpdate(messageLog._id, {
@@ -121,6 +123,36 @@ async function sendCustomerOrderConfirmation({
   });
 }
 
+async function sendCustomerPurchaseConfirmation({
+  businessId,
+  customerId,
+  businessName,
+  pointsEarned,
+  balance
+}) {
+  const customer = await Customer.findOne({
+    _id: customerId,
+    businessId
+  });
+
+  if (!customer) {
+    throw new Error("Customer not found for this business");
+  }
+
+  return sendCustomerTemplate({
+    businessId,
+    customerId,
+    templateName: "loyalty360_purchase_confirmation",
+    parameters: [
+      customer.name,
+      businessName,
+      pointsEarned,
+      balance
+    ],
+    language: "en"
+  });
+}
+
 async function sendCustomerWelcome({
   businessId,
   customerId,
@@ -148,8 +180,7 @@ async function sendCustomerRewardRedemption({
   customerId,
   rewardName,
   pointsRedeemed,
-  remainingBalance,
-  businessName
+  remainingBalance
 }) {
   const customer = await Customer.findOne({
     _id: customerId,
@@ -163,13 +194,12 @@ async function sendCustomerRewardRedemption({
   return sendCustomerTemplate({
     businessId,
     customerId,
-    templateName: "loyalty360_reward_redemption",
+    templateName: "_loyalty360_reward_redemption",
     parameters: [
       customer.name,
       rewardName,
       pointsRedeemed,
-      remainingBalance,
-      businessName
+      remainingBalance
     ]
   });
 }
@@ -178,6 +208,7 @@ module.exports = {
   sendTemplate,
   sendCustomerTemplate,
   sendCustomerOrderConfirmation,
+  sendCustomerPurchaseConfirmation,
   sendCustomerWelcome,
   sendCustomerRewardRedemption
 };

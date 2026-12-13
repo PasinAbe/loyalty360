@@ -31,15 +31,17 @@ test("Customer registration sends welcome message", async () => {
   }
 });
 
-test("Purchase completion sends order confirmation", async () => {
-  const original = whatsapp.sendCustomerOrderConfirmation;
+
+ test("Purchase completion sends loyalty points confirmation", async () => {
+  const original = whatsapp.sendCustomerPurchaseConfirmation;
 
   try {
-    whatsapp.sendCustomerOrderConfirmation = async (data) => {
+    whatsapp.sendCustomerPurchaseConfirmation = async (data) => {
       assert.equal(data.businessId, "business1");
       assert.equal(data.customerId, "customer1");
-      assert.equal(data.orderNumber, "ORD-1001");
-      assert.equal(data.deliveryDate, "2026-12-14");
+      assert.equal(data.businessName, "Loyalty360 Shop");
+      assert.equal(data.pointsEarned, 50);
+      assert.equal(data.balance, 250);
       return { success: true };
     };
 
@@ -48,17 +50,17 @@ test("Purchase completion sends order confirmation", async () => {
       data: {
         businessId: "business1",
         customerId: "customer1",
-        orderNumber: "ORD-1001",
-        deliveryDate: "2026-12-14"
+        businessName: "Loyalty360 Shop",
+        pointsEarned: 50,
+        balance: 250
       }
     });
 
     assert.deepEqual(result, { success: true });
   } finally {
-    whatsapp.sendCustomerOrderConfirmation = original;
+    whatsapp.sendCustomerPurchaseConfirmation = original;
   }
 });
-
 test("Reward redemption sends redemption confirmation", async () => {
   const original = whatsapp.sendCustomerRewardRedemption;
 

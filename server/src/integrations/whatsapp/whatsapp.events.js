@@ -23,15 +23,17 @@ async function handlePurchaseCompleted(data) {
   requireFields(data, [
     "businessId",
     "customerId",
-    "orderNumber",
-    "deliveryDate"
+    "businessName",
+    "pointsEarned",
+    "balance"
   ]);
 
-  return whatsapp.sendCustomerOrderConfirmation({
+  return whatsapp.sendCustomerPurchaseConfirmation({
     businessId: data.businessId,
     customerId: data.customerId,
-    orderNumber: data.orderNumber,
-    deliveryDate: data.deliveryDate
+    businessName: data.businessName,
+    pointsEarned: data.pointsEarned,
+    balance: data.balance
   });
 }
 
