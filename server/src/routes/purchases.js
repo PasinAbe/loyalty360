@@ -28,8 +28,6 @@ router.post('/', wrap(async (req, res) => {
       businessId: req.businessId,
       businessName: req.business.name,
       customerId: String(customerId),
-      orderNumber: String(result.transaction._id),
-      deliveryDate: new Date().toISOString().slice(0, 10), // E's template expects a date; loyalty has no delivery
       pointsEarned: result.pointsEarned,
       balance: result.balance,
       amount,

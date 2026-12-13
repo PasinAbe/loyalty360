@@ -29,7 +29,7 @@ After the database work succeeds, routes emit events (src/events/bus.js). The bu
 | Event | Emitted by | data |
 |---|---|---|
 | customer.registered | POST /customers | businessId, businessName, customerId |
-| purchase.completed | POST /purchases (not on duplicate requestId) | businessId, businessName, customerId, orderNumber, deliveryDate, pointsEarned, balance, amount |
+| purchase.completed | POST /purchases (not on duplicate requestId) | businessId, businessName, customerId, pointsEarned, balance, amount |
 | reward.redeemed | POST /redemptions (not on duplicate requestId) | businessId, businessName, customerId, rewardName, pointsRedeemed, remainingBalance |
 
 E: mount the webhooks in `src/app.js` BEFORE `express.json()` (marked with a comment).
