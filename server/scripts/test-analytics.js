@@ -8,7 +8,7 @@ const { getDashboard, adminOverview } = require('../src/services/analytics');
   await connectDB();
   for (const name of ['ABC Supermarket', 'Royal Restaurant']) {
     const b = await Business.findOne({ name });
-    const d = await getDashboard(String(b._id));   // string දැම්මත් වැඩ කරන්න ඕනේ
+    const d = await getDashboard(String(b._id));  
     console.log(name, d.summary);
     console.log(' days:', d.sales.length, ' top:', d.topCustomers.map((c) => c.name));
   }
