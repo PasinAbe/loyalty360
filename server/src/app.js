@@ -1,54 +1,38 @@
-
-const express = require("express");
-const cors = require("cors");
-
-const {
-  handlePolarWebhook
-} = require("./integrations/polar/polar.webhook");
-
-const {
-  verifyWebhook,
-  updateWhatsAppStatuses
-} = require("./integrations/whatsapp/whatsapp.webhook");
+const express = require('express');
+const cors = require('cors');
+const { notFound, errorHandler } = require('./middleware/errorHandler');
 
 const app = express();
 
-app.use(cors({
-  origin: process.env.CLIENT_URL || "http://localhost:5173",
-  credentials: true
-}));
+app.use(cors());
 
-app.get("/api/health", (_req, res) => {
-  res.status(200).json({
-    success: true,
-    message: "Loyalty360 API is running"
-  });
-});
+// E (integrations): mount the Polar webhook HERE, before express.json(), with
+// express.raw({ type: 'application/json' }) so the signature is checked on the raw body:
+// app.use('/api/webhooks/polar', express.raw({ type: 'application/json' }), require('./routes/polarWebhook'));
 
-// Polar webhook
-app.post(
-  "/api/webhooks/polar",
-  express.raw({ type: "application/json" }),
-  handlePolarWebhook
-);
+const { handlePolarWebhook } = require('./integrations/polar/polar.webhook');
+const { verifyWebhook, updateWhatsAppStatuses } = require('./integrations/whatsapp/whatsapp.webhook');
 
-// WhatsApp webhook verification
-app.get("/api/webhooks/whatsapp", verifyWebhook);
-
-// WhatsApp delivery status webhook
-app.post(
-  "/api/webhooks/whatsapp",
-  express.raw({ type: "application/json" }),
-  updateWhatsAppStatuses
-);
+app.post('/api/webhooks/polar', express.raw({ type: 'application/json' }), handlePolarWebhook);
+app.get('/api/webhooks/whatsapp', verifyWebhook);
+app.post('/api/webhooks/whatsapp', express.raw({ type: 'application/json' }), updateWhatsAppStatuses);
 
 app.use(express.json());
+app.get('/api/health', (req, res) => res.json({ ok: true }));
 
-app.use((_req, res) => {
-  res.status(404).json({
-    success: false,
-    message: "API endpoint not found"
-  });
-});
+app.use('/api/auth', require('./routes/auth'));
+app.use('/api/customers', require('./routes/customers'));
+app.use('/api/purchases', require('./routes/purchases'));
+app.use('/api/rewards', require('./routes/rewards'));
+app.use('/api/redemptions', require('./routes/redemptions'));
+app.use('/api/me', require('./routes/me'));
+app.use('/api/rules', require('./routes/rules'));
+app.use('/api/analytics', require('./routes/analytics'));
+app.use('/api/admin', require('./routes/admin'));
+app.use('/api/subscription', require('./routes/subscription'));
+app.use('/api/billing', require('./routes/billing'));
+
+app.use(notFound);
+app.use(errorHandler);
 
 module.exports = app;

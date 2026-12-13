@@ -1,43 +1,17 @@
+require('dotenv').config();
+const app = require('./app');
+const connectDB = require('./db');
 
-require("dotenv").config();
+const port = process.env.PORT || 4000; // the frontend dev proxy points at 4000
 
-const app = require("./app");
-const { connectDB, closeDB } = require("./config/database");
-
-const PORT = process.env.PORT || 5000;
-
-async function startServer() {
-  try {
-    console.log("Polar secret loaded in server:", {
-      exists: Boolean(process.env.POLAR_WEBHOOK_SECRET),
-      length: process.env.POLAR_WEBHOOK_SECRET?.length || 0
-    });
-
-    await connectDB();
-
-    const server = app.listen(PORT, () => {
-      console.log(`Loyalty360 API running on port ${PORT}`);
-      console.log(`Health check: http://localhost:${PORT}/api/health`);
-    });
-
-    async function shutdown() {
-      console.log("Shutting down Loyalty360 API...");
-
-      server.close(async () => {
-        await closeDB();
-        console.log("MongoDB connection closed");
-        process.exit(0);
-      });
-    }
-
-    process.on("SIGINT", shutdown);
-    process.on("SIGTERM", shutdown);
-
-  } catch (error) {
-    console.error("Failed to start Loyalty360 API:", error.message);
-    await closeDB();
-    process.exit(1);
-  }
+if (!process.env.JWT_SECRET) {
+  console.error('JWT_SECRET is not set. Copy .env.example to .env and fill it in.');
+  process.exit(1);
 }
 
-startServer();
+connectDB()
+  .then(() => app.listen(port, () => console.log(`API running on http://localhost:${port}`)))
+  .catch((err) => {
+    console.error('Failed to start:', err.message);
+    process.exit(1);
+  });
