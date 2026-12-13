@@ -24,6 +24,7 @@ app.use('/api/rules', require('./routes/rules'));
 app.use('/api/analytics', require('./routes/analytics'));
 app.use('/api/admin', require('./routes/admin'));
 app.use('/api/subscription', require('./routes/subscription'));
+app.use('/api/billing', require('./routes/billing'));
 
 app.use(notFound);
 app.use(errorHandler);

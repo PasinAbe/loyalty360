@@ -5,6 +5,7 @@ const { auth, allow, tenant } = require('../middleware/auth');
 const { AppError, ensureAccount } = require('../services/points');
 const { normalizePhone } = require('../utils/phone');
 const wrap = require('../utils/wrap');
+const { emitEvent } = require('../events/bus');
 
 router.use(auth, allow('owner', 'cashier'), tenant);
 
@@ -69,7 +70,12 @@ router.post('/', wrap(async (req, res) => {
   }
   await ensureAccount(req.businessId, customer._id);
 
-  // E: send the welcome WhatsApp here (only if consent and paid plan; never let a failure break this response)
+  // Event for E's WhatsApp welcome. Consent and paid-plan checks happen in events/bus.js.
+  emitEvent('customer.registered', {
+    businessId: req.businessId,
+    businessName: req.business.name,
+    customerId: String(customer._id),
+  });
   res.status(201).json(shape(customer, 0));
 }));
 

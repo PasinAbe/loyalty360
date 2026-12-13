@@ -15,11 +15,21 @@ Base `/api`, port 4000. Errors are `{ "message": "..." }`. `businessId` is read 
 | GET | /rules | owner | `{spendPerPoint (cents), active}` |
 | PUT | /rules | owner | `{spendPerPoint, active}` |
 | GET | /analytics/dashboard | owner | B's `getDashboard` |
-| GET | /subscription | owner | `{active, plan}` (E can extend) |
+| GET | /subscription | owner | `{active, plan}` |
+| POST | /billing/checkout | owner | creates a Polar checkout tagged with the owner's businessId -> `{url}` |
 | GET | /me/accounts, /me/history, /me/rewards | customer | portal |
 | GET | /admin/tenants | admin | `[{id,name,plan,active}]` |
 | PATCH | /admin/tenants/:id | admin | `{active:true|false}` |
 | GET | /admin/overview | admin | B's `adminOverview` |
 
-E: mount the Polar webhook in `src/app.js` BEFORE `express.json()` (marked with a comment).
-E: the WhatsApp hooks are marked `// E:` in routes/customers.js, purchases.js and redemptions.js.
+## Events (A -> E)
+After the database work succeeds, routes emit events (src/events/bus.js). The bus checks tenant, consent and Free/Paid plan
+(src/services/messaging.js `getEligibility`) and then calls E's `dispatchWhatsAppEvent` (src/integrations/whatsapp/whatsapp.events.js).
+
+| Event | Emitted by | data |
+|---|---|---|
+| customer.registered | POST /customers | businessId, businessName, customerId |
+| purchase.completed | POST /purchases (not on duplicate requestId) | businessId, businessName, customerId, orderNumber, deliveryDate, pointsEarned, balance, amount |
+| reward.redeemed | POST /redemptions (not on duplicate requestId) | businessId, businessName, customerId, rewardName, pointsRedeemed, remainingBalance |
+
+E: mount the webhooks in `src/app.js` BEFORE `express.json()` (marked with a comment).
