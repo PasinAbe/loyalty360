@@ -16,7 +16,6 @@ const { redeemReward } = require('../src/services/points');
 
   await LoyaltyAccount.updateOne({ businessId: abc._id, customerId: cust._id }, { $set: { points: 120 } });
 
-  ේ
   const k = 'r-' + Date.now();
   const r1 = await redeemReward({ ...base, idempotencyKey: k });
   const r2 = await redeemReward({ ...base, idempotencyKey: k });
