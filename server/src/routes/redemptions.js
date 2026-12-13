@@ -3,6 +3,7 @@ const Reward = require('../models/Reward');
 const { auth, allow, tenant } = require('../middleware/auth');
 const { AppError, redeemReward } = require('../services/points');
 const wrap = require('../utils/wrap');
+const { emitEvent } = require('../events/bus');
 
 router.use(auth, allow('owner', 'cashier'), tenant);
 
@@ -35,7 +36,17 @@ router.post('/', wrap(async (req, res) => {
     pointsUsed = Math.abs(result.transaction.points);
   }
 
-  // E: after a NEW (non-duplicate) redemption, send the redemption WhatsApp here
+  // Event for E's WhatsApp message, only for a NEW redemption
+  if (!result.duplicate) {
+    emitEvent('reward.redeemed', {
+      businessId: req.businessId,
+      businessName: req.business.name,
+      customerId: String(customerId),
+      rewardName,
+      pointsRedeemed: pointsUsed,
+      remainingBalance: result.balance,
+    });
+  }
   res.json({ balance: result.balance, pointsUsed, rewardName, ...(result.duplicate ? { duplicate: true } : {}) });
 }));
 
