@@ -14,15 +14,14 @@ const MessageLog = require('../src/models/MessageLog');
 
 const DAY = 24 * 60 * 60 * 1000;
 
-// NOTE: DEMO_PHONE (ඔයාලගේ Twilio sandbox phone එක) seed කරන්නේ නැහැ.
-// Demo එකේදී cashier ඒ phone එකෙන් අලුත් customer කෙනෙක් add කරනවා.
+
 const TENANTS = [
   {
-    name: 'ABC Supermarket', slug: 'abc', spendPerPoint: 10000, // රු.100 = 1 point
+    name: 'ABC Supermarket', slug: 'abc', spendPerPoint: 10000, 
     rewards: [
-      { name: 'රු.200 වට්ටමක්', pointsCost: 50 },
+      { name: 'Rs. 200 Discount', pointsCost: 50 },
       { name: 'Free Shopping Bag', pointsCost: 20 },
-      { name: 'රු.1000 Gift Voucher', pointsCost: 200 },
+      { name: 'Rs.1000 Gift Voucher', pointsCost: 200 },
     ],
     customers: [
       { name: 'Nimal Perera', phone: '+94771000001' },
@@ -32,11 +31,11 @@ const TENANTS = [
     ],
   },
   {
-    name: 'Royal Restaurant', slug: 'royal', spendPerPoint: 20000, // රු.200 = 1 point
+    name: 'Royal Restaurant', slug: 'royal', spendPerPoint: 20000,
     rewards: [
       { name: 'Free Dessert', pointsCost: 30 },
       { name: 'Free Soft Drink', pointsCost: 15 },
-      { name: 'රු.1500 Dinner Voucher', pointsCost: 150 },
+      { name: 'Rs.1500 Dinner Voucher', pointsCost: 150 },
     ],
     customers: [
       { name: 'Dilshan Wickrama', phone: '+94772000001' },
@@ -65,7 +64,7 @@ async function seedTenant(t, passwordHash) {
       consentWhatsApp: true, consentAt: new Date(),
     });
 
-    // පළවෙනි customer ට portal login එකක්
+    
     if (i === 0) {
       const u = await User.create({
         businessId, name: c.name, email: `customer@${t.slug}.test`, passwordHash, role: 'customer',
@@ -74,10 +73,10 @@ async function seedTenant(t, passwordHash) {
       await customer.save();
     }
 
-    // පහුගිය දවස් 14 ට purchases 8ක් (පරණම එකේ ඉඳන්)
+ 
     const purchases = Array.from({ length: 8 }, () => ({
       daysAgo: Math.floor(Math.random() * 14),
-      amountMinor: (500 + Math.floor(Math.random() * 4500)) * 100, // රු.500 - රු.5000
+      amountMinor: (500 + Math.floor(Math.random() * 4500)) * 100, 
     })).sort((a, b) => b.daysAgo - a.daysAgo);
 
     let balance = 0;
@@ -93,7 +92,7 @@ async function seedTenant(t, passwordHash) {
       };
     });
 
-    // raw driver එකෙන්: createdAt backdate කරන්න
+
     await Transaction.collection.insertMany(docs);
     await LoyaltyAccount.create({
       businessId, customerId: customer._id, points: balance, lifetimePoints: balance,
@@ -104,7 +103,7 @@ async function seedTenant(t, passwordHash) {
 (async () => {
   await connectDB();
 
-  // ⚠️ සියලුම data මකනවා. Team එකේ shared DB එකේ run කරන්න කලින් කියන්න.
+
   const models = [Business, User, Customer, LoyaltyRule, LoyaltyAccount, Reward, Transaction, WebhookEvent, MessageLog];
   for (const m of models) await m.deleteMany({});
 
