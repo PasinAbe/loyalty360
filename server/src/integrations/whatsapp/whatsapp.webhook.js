@@ -26,7 +26,8 @@ function verifySignature(req) {
     return false;
   }
 
-  const expected = "sha256=" +
+  const expected =
+    "sha256=" +
     crypto.createHmac("sha256", secret)
       .update(req.body)
       .digest("hex");
@@ -34,8 +35,10 @@ function verifySignature(req) {
   const receivedBuffer = Buffer.from(signature);
   const expectedBuffer = Buffer.from(expected);
 
-  return receivedBuffer.length === expectedBuffer.length &&
-    crypto.timingSafeEqual(receivedBuffer, expectedBuffer);
+  return (
+    receivedBuffer.length === expectedBuffer.length &&
+    crypto.timingSafeEqual(receivedBuffer, expectedBuffer)
+  );
 }
 
 async function updateWhatsAppStatuses(req, res) {
@@ -66,13 +69,15 @@ async function updateWhatsAppStatuses(req, res) {
             channel: "whatsapp"
           };
 
-          // Prevent older delivery updates from replacing newer ones.
+          // Only allow valid forward status transitions.
           if (status === "sent") {
-            filter.status = { $nin: ["delivered", "read", "failed"] };
+            filter.status = "queued";
           } else if (status === "delivered") {
-            filter.status = { $nin: ["read", "failed"] };
+            filter.status = { $in: ["queued", "sent"] };
+          } else if (status === "read") {
+            filter.status = { $in: ["queued", "sent", "delivered"] };
           } else if (status === "failed") {
-            filter.status = { $nin: ["delivered", "read"] };
+            filter.status = { $in: ["queued", "sent"] };
           }
 
           const update = { status };

@@ -1,4 +1,4 @@
-
+ 
 const Customer = require("../../models/Customer");
 const MessageLog = require("../../models/MessageLog");
 
@@ -93,7 +93,8 @@ async function sendCustomerTemplate({
     return result;
   } catch (error) {
     await MessageLog.findByIdAndUpdate(messageLog._id, {
-      status: "failed"
+      status: "failed",
+      failureDetails: [{ message: error.message }]
     });
 
     throw error;
@@ -171,7 +172,8 @@ async function sendCustomerWelcome({
     businessId,
     customerId,
     templateName: "loyalty360_customer_welcome",
-    parameters: [businessName, customer.name]
+    parameters: [businessName, customer.name],
+    language: "en"
   });
 }
 
@@ -200,7 +202,8 @@ async function sendCustomerRewardRedemption({
       rewardName,
       pointsRedeemed,
       remainingBalance
-    ]
+    ],
+    language: "en"
   });
 }
 
