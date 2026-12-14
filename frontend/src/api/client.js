@@ -27,7 +27,7 @@ async function http(path, { method = "GET", body } = {}) {
 // Sandbox checkout link from E. The webhook (not the success page) unlocks paid features.
 const CHECKOUT_URL = "https://sandbox-api.polar.sh/v1/checkout-links/polar_cl_ssgrvmovtXd82UXRheGnjRHBxMKtbgnORF7Qv41Ch5h/redirect";
 // B's Reward model uses _id + pointsCost. The UI uses id + requiredPoints.
-const rew = (r) => ({ id: r.id ?? r._id, name: r.name, requiredPoints: r.requiredPoints ?? r.pointsCost });
+const rew = (r) => ({ id: r.id ?? r._id, name: r.name, requiredPoints: r.requiredPoints ?? r.pointsCost, active: r.active ?? (r.status ? r.status === "active" : true) });
 
 // `user` is passed only to the mock so it can emulate tenant scoping.
 export const api = (user) =>
@@ -73,8 +73,10 @@ export const api = (user) =>
           http(id ? `/rewards/${id}` : "/rewards", { method: id ? "PUT" : "POST", body: { name, pointsCost: requiredPoints } }),
         deleteReward: (id) => http(`/rewards/${id}`, { method: "DELETE" }),
         getDashboard: () => http("/analytics/dashboard"),
-        getSubscription: () => http("/subscription"), // waiting for E's status API
-        getCheckoutUrl: async () => CHECKOUT_URL,
+        getSubscription: () => http("/subscription"),
+        // A's endpoint tags the checkout with the owner's businessId (from the token),
+        // so E's Polar webhook knows which business to switch to the paid plan.
+        getCheckoutUrl: () => http("/billing/checkout", { method: "POST" }).then((r) => r.url),
         listTenants: () => http("/admin/tenants").then((l) => l.map((t) => ({ ...t, id: t.id ?? t._id }))),
         setTenantActive: (id, active) => http(`/admin/tenants/${id}`, { method: "PATCH", body: { active } }),
       };
