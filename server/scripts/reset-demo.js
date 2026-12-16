@@ -13,10 +13,13 @@ const MessageLog = require('../src/models/MessageLog');
 
 // Resets the DEMO STATE without wiping the database (unlike seed.js):
 //  - plan back to "free" and status "active", Polar subscription id removed
-//  - loyalty rule and the three seed rewards restored
-//  - customers created during rehearsals (anything that is not a seed customer) removed,
-//    together with their accounts, transactions and message logs
-//  - webhook_events and message_logs cleared
+//  - loyalty rule restored; the three demo rewards are matched by POINTS COST (not by name),
+//    so renamed or differently spelled seed rewards are kept as they are, only re-activated.
+//    A reward is created only when none with that cost exists.
+//  - customers created during rehearsals are removed, together with their accounts,
+//    transactions and message logs. A seed customer is recognised by its seed history
+//    (a transaction whose idempotencyKey starts with "seed-"), not by phone or name.
+//  - webhook_events and message_logs are cleared
 // Seed customers, seed history and all users stay untouched.
 //
 // Usage (from the server folder):
@@ -26,20 +29,18 @@ const MessageLog = require('../src/models/MessageLog');
 const DEMO = {
   'ABC Supermarket': {
     spendPerPoint: 10000, // Rs.100 = 1 point
-    seedPhones: ['+94771000001', '+94771000002', '+94771000003', '+94771000004'],
     rewards: [
-      { name: 'Rs.200 Discount', pointsCost: 50 },
+      { name: 'Rs. 200 Discount', pointsCost: 50 },
       { name: 'Free Shopping Bag', pointsCost: 20 },
-      { name: 'Rs.1,000 Gift Voucher', pointsCost: 200 },
+      { name: 'Rs.1000 Gift Voucher', pointsCost: 200 },
     ],
   },
   'Royal Restaurant': {
     spendPerPoint: 20000, // Rs.200 = 1 point
-    seedPhones: ['+94772000001', '+94772000002', '+94772000003'],
     rewards: [
       { name: 'Free Dessert', pointsCost: 30 },
       { name: 'Free Soft Drink', pointsCost: 15 },
-      { name: 'Rs.1,500 Dinner Voucher', pointsCost: 150 },
+      { name: 'Rs.1500 Dinner Voucher', pointsCost: 150 },
     ],
   },
 };
@@ -54,10 +55,28 @@ const DEMO = {
     const biz = await Business.findOne({ name });
     if (!biz) { console.log(`\n${name}: business not found, skipped`); continue; }
     const businessId = biz._id;
+    console.log(`\n${name}: plan=${biz.plan}, status=${biz.status}`);
 
-    const extras = await Customer.find({ businessId, phone: { $nin: cfg.seedPhones } });
-    console.log(`\n${name}: plan=${biz.plan}, status=${biz.status}, extra customers to remove: ${extras.length}`);
-    extras.forEach((c) => console.log(`  - ${c.name} (${c.phone})`));
+    // seed customers = customers that have seed history
+    const seedIds = await Transaction.distinct('customerId', { businessId, idempotencyKey: /^seed-/ });
+    if (seedIds.length === 0) {
+      console.log('  No seed customers detected (no "seed-" transactions). Refusing to delete anything here, skipped.');
+      continue;
+    }
+    const extras = await Customer.find({ businessId, _id: { $nin: seedIds } });
+    console.log(`  seed customers kept: ${seedIds.length}, extra customers to remove: ${extras.length}`);
+    extras.forEach((c) => console.log(`    - ${c.name} (${c.phone})`));
+
+    // rewards matched by points cost
+    const existing = await Reward.find({ businessId });
+    const rewardPlan = cfg.rewards.map((r) => ({ r, match: existing.find((x) => x.pointsCost === r.pointsCost) }));
+    for (const { r, match } of rewardPlan) {
+      if (match) {
+        console.log(`  reward ${r.pointsCost} pts: keep "${match.name}"${match.active ? '' : ' (will be re-activated)'}`);
+      } else {
+        console.log(`  reward ${r.pointsCost} pts: missing, will create "${r.name}"`);
+      }
+    }
     if (!apply) continue;
 
     const ids = extras.map((c) => c._id);
@@ -78,12 +97,12 @@ const DEMO = {
       { $set: { spendPerPoint: cfg.spendPerPoint, active: true } },
       { upsert: true }
     );
-    for (const r of cfg.rewards) {
-      await Reward.updateOne(
-        { businessId, name: r.name },
-        { $set: { pointsCost: r.pointsCost, active: true } },
-        { upsert: true }
-      );
+    for (const { r, match } of rewardPlan) {
+      if (match) {
+        if (!match.active) await Reward.updateOne({ _id: match._id }, { $set: { active: true } });
+      } else {
+        await Reward.create({ businessId, name: r.name, pointsCost: r.pointsCost, active: true });
+      }
     }
     console.log('  reset done');
   }
