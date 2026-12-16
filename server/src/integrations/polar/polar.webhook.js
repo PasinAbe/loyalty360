@@ -23,6 +23,37 @@ async function processSubscriptionEvent(event) {
     return;
   }
 
+  // Handle scheduled cancellation.
+  // Keep Premium active until the actual subscription end date.
+  if (
+    (event.type === "subscription.canceled" ||
+      event.type === "subscription.updated") &&
+    data.status === "active" &&
+    data.cancel_at_period_end === true
+  ) {
+    const result = await Business.findOneAndUpdate(
+      {
+        _id: businessId,
+        polarSubscriptionId: subscriptionId
+      },
+      {
+        $set: {
+          plan: "paid"
+        }
+      },
+      { new: true }
+    );
+
+    if (!result) {
+      console.warn(
+        "Scheduled cancellation ignored: subscription does not match business."
+      );
+    }
+
+    return;
+  }
+
+  // Handle actual cancellation or revocation.
   if (
     event.type === "subscription.canceled" ||
     event.type === "subscription.revoked"
@@ -33,18 +64,24 @@ async function processSubscriptionEvent(event) {
         polarSubscriptionId: subscriptionId
       },
       {
-        $set: { plan: "free" }
+        $set: {
+          plan: "free",
+          polarSubscriptionId: null
+        }
       },
       { new: true }
     );
 
     if (!result) {
-      console.warn("Cancellation ignored: subscription does not match business.");
+      console.warn(
+        "Cancellation ignored: subscription does not match business."
+      );
     }
 
     return;
   }
 
+  // Activate Premium only when Polar confirms active status.
   const isActive = data.status === "active";
 
   const result = await Business.findOneAndUpdate(
@@ -66,7 +103,9 @@ async function processSubscriptionEvent(event) {
   );
 
   if (!result) {
-    console.warn("Polar subscription could not be linked to business.");
+    console.warn(
+      "Polar subscription could not be linked to business."
+    );
   }
 }
 
