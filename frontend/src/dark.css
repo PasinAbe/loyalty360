@@ -1,0 +1,21 @@
+/* Dark purple theme for the whole app. Remove the import in main.jsx to go back to light. */
+:root{color-scheme:dark;--bg:#000;--card:#0f0d17;--ink:#f2efff;--muted:#a29cba;--brand:#8b6cf0;--brand-d:#6d4fd0;--line:#2e2748;--ok:#7ee2ac;--err:#ff6b6b}
+body{background:radial-gradient(900px 600px at 85% -10%,#3b1f8a55,transparent 70%),radial-gradient(700px 500px at 10% 110%,#7b2d8e33,transparent 70%),#000;background-attachment:fixed}
+.side{background:#0b0912;border-right:1px solid var(--line)}
+.side a.active,.side a:hover{background:linear-gradient(135deg,#8b6cf0,#5b3cc4);color:#fff}
+.card{background:linear-gradient(160deg,#15111f,#0b0912);border-color:var(--line)}
+input,select{background:#08070d;color:var(--ink);border-color:var(--line)}
+input:focus,select:focus{outline:2px solid #8b6cf055;border-color:var(--brand)}
+.btn:hover{background:var(--brand-d)}
+.btn.ghost{color:#c4b0ff;border-color:#8b6cf0}
+.btn.danger{background:#b4232f}
+.banner.error{background:#2a1015;color:#ff9b9b;border-color:#5c1f29}
+.banner.ok{background:#0e2a1a;color:#7ee2ac;border-color:#1d5a37}
+.banner.info{background:#16123a;color:#b9a4ff;border-color:#33288a}
+tr.pick:hover{background:#1d1830}tr.sel{background:#2a2050}
+.badge{background:#1d1830;color:#c4b0ff}.badge.ok{background:#10301f;color:#7ee2ac}.badge.off{background:#2a2438;color:#a29cba}
+.o-av{background:#2a2050;color:#c4b0ff}
+.o-step{background:#4c3699}.o-p1 .o-step{background:#8b6cf0}.o-p2 .o-step{background:#6d4fd0}
+.o-place b{color:#c4b0ff}.o-preview{color:#c4b0ff}
+.o-bar.r,.o-dot.r{background:#f0abfc}
+.o-plan .btn{background:#fff;color:#5b3cc4}

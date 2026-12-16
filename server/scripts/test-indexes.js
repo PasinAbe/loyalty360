@@ -18,7 +18,10 @@ const Customer = require('../src/models/Customer');
     console.log('OK: duplicate blocked, code =', e.code); // 11000
   }
 
+<<<<<<< HEAD
 
+=======
+>>>>>>> 4587977e504ac39d75a90b0d97ce627bbe3abea8
   await Customer.deleteMany({ businessId: b._id });
   await Business.deleteOne({ _id: b._id });
   await mongoose.disconnect();

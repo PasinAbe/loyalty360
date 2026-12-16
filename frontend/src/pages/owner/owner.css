@@ -1,0 +1,50 @@
+/* D's owner screens. Every class starts with o- so C's styles are untouched. */
+.o-hero{position:relative;overflow:hidden;display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:24px;align-items:center;padding:28px;margin-bottom:1rem;border-radius:22px;border:1px solid #a78bfa40;background:linear-gradient(135deg,#1c1238,#0b0814 55%,#170d2c);color:#f2efff;box-shadow:0 18px 50px #4c2fb033}
+.o-hero::before{content:'';position:absolute;inset:0;pointer-events:none;background-image:radial-gradient(#ffffff1c 1px,transparent 1px);background-size:22px 22px;mask-image:linear-gradient(120deg,#000,transparent 70%)}
+.o-hero>*{position:relative}
+.o-hero h2{font-size:clamp(26px,3vw,38px);line-height:1.1;margin:0;background:linear-gradient(90deg,#fff,#c4b0ff,#f0abfc);background-clip:text;-webkit-background-clip:text;color:transparent}
+.o-hero p{color:#a29cba;margin:8px 0 0}
+.o-actions{display:flex;gap:10px;flex-wrap:wrap;margin:18px 0 22px}
+.o-actions a{text-decoration:none;padding:.6rem 1rem;border-radius:8px;background:#8b6cf0;color:#fff;font-weight:600}
+.o-actions a.glass{background:#ffffff10;border:1px solid #ffffff22}
+.o-tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.o-tile{padding:14px 16px;border-radius:16px;background:#ffffff0a;border:1px solid #ffffff14}
+.o-tile strong{display:block;font-size:26px;line-height:1.1}
+.o-tile span{font-size:13px;color:#a29cba}
+.o-orbit-wrap{text-align:center}
+.o-orbit{width:100%;max-width:420px}
+.o-legend{display:flex;gap:18px;justify-content:center;font-size:13px;color:#a29cba;margin-top:6px}
+.o-dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px}
+.o-dot.e,.o-bar.e{background:#8b6cf0}.o-dot.r,.o-bar.r{background:#f0abfc}
+.o-ring{fill:none;stroke:#a78bfa55;stroke-width:1.5}.o-ring.d{stroke:#ffffff1f;stroke-dasharray:2 7}
+.o-day{cursor:pointer;outline:none;transition:opacity .25s}.o-day.dim{opacity:.25}
+.o-day line{stroke-width:11;stroke-linecap:round}
+.o-ray-e{stroke:#8b6cf0;filter:drop-shadow(0 0 6px #8b6cf0)}.o-ray-r{stroke:#f0abfc;filter:drop-shadow(0 0 6px #f0abfc88)}
+.o-orbit text{fill:#a29cba;font-size:12px;text-anchor:middle;dominant-baseline:middle}
+.o-orbit .big{fill:#fff;font-size:38px;font-weight:700}
+.o-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1rem}
+.o-podium{display:flex;align-items:flex-end;justify-content:center;gap:12px;margin:1rem 0}
+.o-place{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;font-size:13px}
+.o-place b{color:var(--brand)}
+.o-p1{order:2}.o-p2{order:1}.o-p3{order:3}
+.o-step{width:100%;display:grid;place-items:center;border-radius:12px 12px 0 0;font-size:24px;font-weight:800;color:#fff;height:44px;background:#a5b4fc}
+.o-p1 .o-step{height:90px;background:#6d4fd0}.o-p2 .o-step{height:64px;background:#8b6cf0}
+.o-av{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:#e0e7ff;color:var(--brand);font-weight:700;font-size:13px}
+.o-goal{margin-bottom:1rem}
+.o-goal>div:first-child{display:flex;justify-content:space-between;flex-wrap:wrap;gap:4px;margin-bottom:6px}
+.o-goal small{color:var(--muted)}
+.o-track{height:8px;border-radius:99px;background:var(--line);overflow:hidden}
+.o-track i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#7c5ce0,#f0abfc)}
+.o-chart{display:flex;gap:8px;height:220px}
+.o-col{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:6px;color:var(--muted);font-size:11px}
+.o-bars{flex:1;width:100%;display:flex;align-items:flex-end;justify-content:center;gap:3px;border-bottom:1px solid var(--line)}
+.o-bar{width:40%;max-width:16px;border-radius:5px 5px 0 0}
+.o-plan{display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap;color:#fff;background:linear-gradient(120deg,#4c30ad,#8b6cf0);border-radius:12px;padding:1.2rem 1.4rem;margin-bottom:1rem}
+.o-plan h3{margin:0 0 4px}.o-plan p{margin:0;opacity:.9}
+.o-plan .btn{background:#fff;color:#5b3cc4}
+.o-preview{font-size:2.6rem;font-weight:700;color:var(--brand)}
+.o-preview span{font-size:1rem;font-weight:400}
+.o-check{display:flex;gap:.5rem;align-items:center;margin:.8rem 0;color:inherit}
+.o-check input{width:auto}
+.o-search{max-width:340px;margin-bottom:.8rem}
+@media(max-width:1000px){.o-hero,.o-grid{grid-template-columns:minmax(0,1fr)}.o-hero{padding:18px}}

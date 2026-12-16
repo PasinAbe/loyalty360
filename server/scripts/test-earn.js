@@ -20,14 +20,14 @@ const { earnPoints } = require('../src/services/points');
   const a = await earnPoints(args);
   console.log('1st:', a.pointsEarned, 'points, balance', a.balance, 'duplicate:', a.duplicate);
 
-  const b = await earnPoints(args); // එකම key එක
-  console.log('2nd:', 'balance', b.balance, 'duplicate:', b.duplicate); // balance එකම, duplicate: true
+  const b = await earnPoints(args); 
+  console.log('2nd:', 'balance', b.balance, 'duplicate:', b.duplicate); 
 
   try {
     await earnPoints({ ...args, customerId: royalCust._id, idempotencyKey: 'x-' + Date.now() });
     console.log('FAIL: cross-tenant allowed');
   } catch (e) {
-    console.log('OK: cross-tenant blocked:', e.message); // Customer not found
+    console.log('OK: cross-tenant blocked:', e.message);
   }
 
   await mongoose.disconnect();

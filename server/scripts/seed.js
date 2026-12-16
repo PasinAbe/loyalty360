@@ -14,12 +14,20 @@ const MessageLog = require('../src/models/MessageLog');
 
 const DAY = 24 * 60 * 60 * 1000;
 
+<<<<<<< HEAD
 // NOTE: DEMO_PHONE
+=======
+
+>>>>>>> 4587977e504ac39d75a90b0d97ce627bbe3abea8
 const TENANTS = [
   {
     name: 'ABC Supermarket', slug: 'abc', spendPerPoint: 10000, 
     rewards: [
+<<<<<<< HEAD
       { name: 'Rs.200 Discount', pointsCost: 50 },
+=======
+      { name: 'Rs. 200 Discount', pointsCost: 50 },
+>>>>>>> 4587977e504ac39d75a90b0d97ce627bbe3abea8
       { name: 'Free Shopping Bag', pointsCost: 20 },
       { name: 'Rs.1000 Gift Voucher', pointsCost: 200 },
     ],
@@ -31,11 +39,19 @@ const TENANTS = [
     ],
   },
   {
+<<<<<<< HEAD
     name: 'Royal Restaurant', slug: 'royal', spendPerPoint: 20000, 
     rewards: [
       { name: 'Free Dessert', pointsCost: 30 },
       { name: 'Free Soft Drink', pointsCost: 15 },
       { name: 'Rs..1500 Dinner Voucher', pointsCost: 150 },
+=======
+    name: 'Royal Restaurant', slug: 'royal', spendPerPoint: 20000,
+    rewards: [
+      { name: 'Free Dessert', pointsCost: 30 },
+      { name: 'Free Soft Drink', pointsCost: 15 },
+      { name: 'Rs.1500 Dinner Voucher', pointsCost: 150 },
+>>>>>>> 4587977e504ac39d75a90b0d97ce627bbe3abea8
     ],
     customers: [
       { name: 'Dilshan Wickrama', phone: '+94772000001' },
@@ -64,7 +80,11 @@ async function seedTenant(t, passwordHash) {
       consentWhatsApp: true, consentAt: new Date(),
     });
 
+<<<<<<< HEAD
    
+=======
+    
+>>>>>>> 4587977e504ac39d75a90b0d97ce627bbe3abea8
     if (i === 0) {
       const u = await User.create({
         businessId, name: c.name, email: `customer@${t.slug}.test`, passwordHash, role: 'customer',
@@ -73,10 +93,14 @@ async function seedTenant(t, passwordHash) {
       await customer.save();
     }
 
+<<<<<<< HEAD
    
+=======
+ 
+>>>>>>> 4587977e504ac39d75a90b0d97ce627bbe3abea8
     const purchases = Array.from({ length: 8 }, () => ({
       daysAgo: Math.floor(Math.random() * 14),
-      amountMinor: (500 + Math.floor(Math.random() * 4500)) * 100, // රු.500 - රු.5000
+      amountMinor: (500 + Math.floor(Math.random() * 4500)) * 100, 
     })).sort((a, b) => b.daysAgo - a.daysAgo);
 
     let balance = 0;
@@ -92,7 +116,11 @@ async function seedTenant(t, passwordHash) {
       };
     });
 
+<<<<<<< HEAD
   
+=======
+
+>>>>>>> 4587977e504ac39d75a90b0d97ce627bbe3abea8
     await Transaction.collection.insertMany(docs);
     await LoyaltyAccount.create({
       businessId, customerId: customer._id, points: balance, lifetimePoints: balance,
