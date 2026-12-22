@@ -3,7 +3,11 @@ const whatsapp = require("./whatsapp.service");
 
 function requireFields(data, fields) {
   for (const field of fields) {
-    if (data[field] === undefined || data[field] === null || data[field] === "") {
+    if (
+      data[field] === undefined ||
+      data[field] === null ||
+      data[field] === ""
+    ) {
       throw new Error(`Missing required event field: ${field}`);
     }
   }
@@ -24,6 +28,7 @@ async function handlePurchaseCompleted(data) {
     "businessId",
     "customerId",
     "businessName",
+    "amount",
     "pointsEarned",
     "balance"
   ]);
@@ -32,6 +37,7 @@ async function handlePurchaseCompleted(data) {
     businessId: data.businessId,
     customerId: data.customerId,
     businessName: data.businessName,
+    amount: data.amount,
     pointsEarned: data.pointsEarned,
     balance: data.balance
   });

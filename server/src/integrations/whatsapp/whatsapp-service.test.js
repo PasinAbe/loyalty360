@@ -115,6 +115,7 @@ test("Purchase confirmation uses the correct Meta template and variable order", 
       businessId: "business1",
       customerId: "customer1",
       businessName: "Loyalty360 Shop",
+      amount: 2500,
       pointsEarned: 50,
       balance: 250
     });
@@ -127,12 +128,13 @@ test("Purchase confirmation uses the correct Meta template and variable order", 
       [
         { type: "text", text: "Test Customer" },
         { type: "text", text: "Loyalty360 Shop" },
+        { type: "text", text: "2500" },
         { type: "text", text: "50" },
         { type: "text", text: "250" }
       ]
     );
 
-    console.log("PASS: Purchase template name and variable order verified.");
+    console.log("PASS: Purchase template name and five parameters verified.");
   } finally {
     Customer.findOne = originalFindOne;
     MessageLog.create = originalCreate;
