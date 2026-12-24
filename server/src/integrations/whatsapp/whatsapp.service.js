@@ -1,8 +1,9 @@
-
+ 
 const Customer = require("../../models/Customer");
 const MessageLog = require("../../models/MessageLog");
+const User = require("../../models/User");
 
-async function sendTemplate(to, templateName, parameters, language = "en_US") {
+async function sendTemplate(to, templateName, parameters, language = "en") {
   const token = process.env.WHATSAPP_ACCESS_TOKEN;
   const phoneNumberId = process.env.WHATSAPP_PHONE_NUMBER_ID;
   const apiVersion = process.env.WHATSAPP_API_VERSION || "v25.0";
@@ -54,7 +55,7 @@ async function sendCustomerTemplate({
   customerId,
   templateName,
   parameters,
-  language = "en_US"
+  language = "en"
 }) {
   const customer = await Customer.findOne({
     _id: customerId,
@@ -93,7 +94,8 @@ async function sendCustomerTemplate({
     return result;
   } catch (error) {
     await MessageLog.findByIdAndUpdate(messageLog._id, {
-      status: "failed"
+      status: "failed",
+      failureDetails: [{ message: error.message }]
     });
 
     throw error;
@@ -127,6 +129,7 @@ async function sendCustomerPurchaseConfirmation({
   businessId,
   customerId,
   businessName,
+  amount,
   pointsEarned,
   balance
 }) {
@@ -146,6 +149,7 @@ async function sendCustomerPurchaseConfirmation({
     parameters: [
       customer.name,
       businessName,
+      amount,
       pointsEarned,
       balance
     ],
@@ -171,7 +175,8 @@ async function sendCustomerWelcome({
     businessId,
     customerId,
     templateName: "loyalty360_customer_welcome",
-    parameters: [businessName, customer.name]
+    parameters: [businessName, customer.name],
+    language: "en"
   });
 }
 
@@ -200,8 +205,38 @@ async function sendCustomerRewardRedemption({
       rewardName,
       pointsRedeemed,
       remainingBalance
-    ]
+    ],
+    language: "en"
   });
+}
+
+async function sendOwnerPremiumActivated({ businessId, businessName }) {
+  const owner = await User.findOne({
+    businessId,
+    role: "owner",
+    active: true
+  });
+
+  if (!owner) {
+    throw new Error("Business owner not found");
+  }
+
+  if (!owner.whatsappPhone) {
+    throw new Error("Owner WhatsApp number is missing");
+  }
+
+  const templateName = process.env.WHATSAPP_PREMIUM_TEMPLATE;
+
+  if (!templateName) {
+    throw new Error("WHATSAPP_PREMIUM_TEMPLATE is missing");
+  }
+
+  return sendTemplate(
+    owner.whatsappPhone,
+    templateName,
+    [owner.name, businessName],
+    "en"
+  );
 }
 
 module.exports = {
@@ -210,5 +245,7 @@ module.exports = {
   sendCustomerOrderConfirmation,
   sendCustomerPurchaseConfirmation,
   sendCustomerWelcome,
-  sendCustomerRewardRedemption
+  sendCustomerRewardRedemption,
+  sendOwnerPremiumActivated
 };
+

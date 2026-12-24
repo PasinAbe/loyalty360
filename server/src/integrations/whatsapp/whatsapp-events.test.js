@@ -31,8 +31,7 @@ test("Customer registration sends welcome message", async () => {
   }
 });
 
-
- test("Purchase completion sends loyalty points confirmation", async () => {
+test("Purchase completion sends loyalty points confirmation", async () => {
   const original = whatsapp.sendCustomerPurchaseConfirmation;
 
   try {
@@ -40,6 +39,7 @@ test("Customer registration sends welcome message", async () => {
       assert.equal(data.businessId, "business1");
       assert.equal(data.customerId, "customer1");
       assert.equal(data.businessName, "Loyalty360 Shop");
+      assert.equal(data.amount, 2500);
       assert.equal(data.pointsEarned, 50);
       assert.equal(data.balance, 250);
       return { success: true };
@@ -51,6 +51,7 @@ test("Customer registration sends welcome message", async () => {
         businessId: "business1",
         customerId: "customer1",
         businessName: "Loyalty360 Shop",
+        amount: 2500,
         pointsEarned: 50,
         balance: 250
       }
@@ -61,6 +62,7 @@ test("Customer registration sends welcome message", async () => {
     whatsapp.sendCustomerPurchaseConfirmation = original;
   }
 });
+
 test("Reward redemption sends redemption confirmation", async () => {
   const original = whatsapp.sendCustomerRewardRedemption;
 
